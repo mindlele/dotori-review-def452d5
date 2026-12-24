@@ -119,7 +119,7 @@ function draw(){
   }));
   if(loadedAt&&!mine.length)$("list").append(el("p",{className:"meta",textContent:"아직 댓글이 없습니다. 이미지를 클릭해 첫 의견을 남겨주세요."}));
 }
-function open(s,x=null,y=null){
+function openForm(s,x=null,y=null){
   draft={p:page,s,x,y};
   if(x!==null){const pin=el("span",{className:"pin new"});pin.style.left=x+"%";pin.style.top=y+"%";$("s"+s).append(pin)}
   $("dt").textContent=`${PAGES.find(p=>p[0]===page)[1]} · ${SECTIONS[s]}`;$("dlg").showModal();$("text").focus();
@@ -134,9 +134,9 @@ function show(){
   const pi=PAGES.findIndex(p=>p[0]===page);
   $("sections").replaceChildren(...SECTIONS.map((name,s)=>{
     const [w,h]=SIZES[pi][s];
-    const add=el("button",{textContent:"댓글 추가"});add.setAttribute("aria-label",name+" 섹션에 댓글 추가");add.onclick=()=>open(s);
+    const add=el("button",{textContent:"댓글 추가"});add.setAttribute("aria-label",name+" 섹션에 댓글 추가");add.onclick=()=>openForm(s);
     const shot=el("div",{className:"shot",id:"s"+s},el("img",{src:src(s),alt:`${PAGES[pi][1]} ${name}`,width:w,height:h,loading:s<2?"eager":"lazy"}));
-    shot.onclick=e=>{const r=shot.getBoundingClientRect();open(s,+((e.clientX-r.left)/r.width*100).toFixed(1),+((e.clientY-r.top)/r.height*100).toFixed(1))};
+    shot.onclick=e=>{const r=shot.getBoundingClientRect();openForm(s,+((e.clientX-r.left)/r.width*100).toFixed(1),+((e.clientY-r.top)/r.height*100).toFixed(1))};
     return el("section",{className:"sec"},el("div",{className:"top"},el("h2",{textContent:`${num(s)} ${name}`},...(GIFS.includes(s)?[el("span",{className:"gif",textContent:"GIF"})]:[])),add),shot)}));
   draw();
 }
@@ -144,7 +144,9 @@ $("form").onsubmit=e=>{
   e.preventDefault();const text=$("text").value.trim();if(!text)return;
   const where=`${PAGES.find(p=>p[0]===draft.p)[1]} · ${num(draft.s)} ${SECTIONS[draft.s]}`;
   const body=`${text}\n\n---\n위치: ${where}\n${location.href.split("#")[0]}#${draft.p}\n<!-- review:${JSON.stringify(draft)} -->`;
-  window.open(`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(`[${where}] ${text.replace(/\s+/g," ").slice(0,40)}`)}&body=${encodeURIComponent(body)}`,"_blank","noopener");
+  const url=`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(`[${where}] ${text.replace(/\s+/g," ").slice(0,40)}`)}&body=${encodeURIComponent(body)}`;
+  const tab=window.open(url,"_blank");
+  if(tab)tab.opener=null;else location.href=url; // 새 창이 막힌 앱에서는 같은 창에서 연다
   $("text").value="";$("dlg").close();
 };
 $("cancel").onclick=()=>$("dlg").close();
