@@ -25,7 +25,9 @@ nav a[aria-current]{color:#1d1a17;font-weight:700;border-color:#c2541b}
 .shot{position:relative;cursor:crosshair}
 .shot img{display:block;width:100%;height:auto;border-radius:6px}
 button{font:inherit;font-size:15px;min-height:40px;padding:6px 14px;border:1px solid #bdb6af;border-radius:8px;background:#fff;color:#1d1a17;cursor:pointer}
-button.main{background:#1d1a17;border-color:#1d1a17;color:#fff}
+.row a{display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;border-radius:8px;font-size:15px;text-decoration:none}
+#warn{color:#b42318;font-size:15px;margin:8px 0 0}#warn:empty{display:none}
+.main{background:#1d1a17;border-color:#1d1a17;color:#fff}
 :focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
 .pin{position:absolute;transform:translate(-50%,-50%);width:32px;height:32px;min-height:0;padding:0;border-radius:50%;border:2px solid #fff;background:#d92d20;color:#fff;font-weight:700;font-size:14px;box-shadow:0 1px 6px #0008}
 .pin.closed{background:#2e7d4f}.pin.new{background:#2f7de1;pointer-events:none}
@@ -43,7 +45,7 @@ dialog h2{font-size:18px;margin:0 0 10px}
 textarea{width:100%;min-height:130px;font:inherit;padding:10px;border:1px solid #bdb6af;border-radius:8px}
 .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 .small{font-size:14px;color:#6a625b;margin:8px 0 0}
-@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}aside{position:static;max-height:none}}
+@media(max-width:900px){dialog{margin-top:12px}.wrap{grid-template-columns:minmax(0,1fr)}aside{position:static;max-height:none}}
 </style>
 </head>
 <body>
@@ -60,7 +62,8 @@ textarea{width:100%;min-height:130px;font:inherit;padding:10px;border:1px solid 
 <label for="text">고쳐야 할 내용</label>
 <textarea id="text" maxlength="500" required placeholder="예: 이 문장을 더 짧게 줄이면 좋겠어요."></textarea>
 <p class="small">500자까지 적을 수 있습니다. 댓글은 누구나 볼 수 있는 GitHub에 저장되니 개인정보나 회사 기밀은 적지 마세요.</p>
-<div class="row"><button type="button" id="cancel">취소</button><button class="main">GitHub에서 등록</button></div></form></dialog>
+<p id="warn" role="alert"></p>
+<div class="row"><button type="button" id="cancel">취소</button><a class="main" id="send" target="_blank" rel="noopener">GitHub에서 등록</a></div></form></dialog>
 <script>
 {
 const REPO="mindlele/dotori-review-def452d5";
@@ -122,9 +125,18 @@ function draw(){
 function openForm(s,x=null,y=null){
   draft={p:page,s,x,y};
   if(x!==null){const pin=el("span",{className:"pin new"});pin.style.left=x+"%";pin.style.top=y+"%";$("s"+s).append(pin)}
-  $("dt").textContent=`${PAGES.find(p=>p[0]===page)[1]} · ${SECTIONS[s]}`;$("dlg").showModal();$("text").focus();
+  $("dt").textContent=`${PAGES.find(p=>p[0]===page)[1]} · ${SECTIONS[s]}`;updateLink();$("dlg").showModal();$("text").focus();
 }
 const src=s=>`img/${page}-${num(s)}.${moving&&GIFS.includes(s)?"gif":"png"}`;
+// 휴대폰 통신이 끊겨 이미지를 못 받으면 두 번 더 시도하고, 그래도 안 되면 정지 이미지를 보여준다.
+function loadImage(img,s){
+  const want=src(s),still=want.replace(".gif",".png");let tries=0;
+  img.onerror=()=>{
+    if(++tries>4)return;
+    setTimeout(()=>{if(img.dataset.want===want)img.src=(tries<3?want:still)+"?retry="+Date.now()},tries*700);
+  };
+  img.dataset.want=want;img.src=want;
+}
 function motionText(){
   $("motion").textContent=moving?"정지 화면으로 보기":"GIF로 보기";
   $("viewText").textContent=moving?"GIF 표시가 있는 섹션은 실제 상세페이지처럼 움직입니다.":"모든 섹션을 정지 화면으로 보고 있습니다.";
@@ -135,24 +147,32 @@ function show(){
   $("sections").replaceChildren(...SECTIONS.map((name,s)=>{
     const [w,h]=SIZES[pi][s];
     const add=el("button",{textContent:"댓글 추가"});add.setAttribute("aria-label",name+" 섹션에 댓글 추가");add.onclick=()=>openForm(s);
-    const shot=el("div",{className:"shot",id:"s"+s},el("img",{src:src(s),alt:`${PAGES[pi][1]} ${name}`,width:w,height:h,loading:s<2?"eager":"lazy"}));
+    const shot=el("div",{className:"shot",id:"s"+s},el("img",{alt:`${PAGES[pi][1]} ${name}`,width:w,height:h,loading:s<2?"eager":"lazy"}));
+    loadImage(shot.firstChild,s);
     shot.onclick=e=>{const r=shot.getBoundingClientRect();openForm(s,+((e.clientX-r.left)/r.width*100).toFixed(1),+((e.clientY-r.top)/r.height*100).toFixed(1))};
     return el("section",{className:"sec"},el("div",{className:"top"},el("h2",{textContent:`${num(s)} ${name}`},...(GIFS.includes(s)?[el("span",{className:"gif",textContent:"GIF"})]:[])),add),shot)}));
   draw();
 }
-$("form").onsubmit=e=>{
-  e.preventDefault();const text=$("text").value.trim();if(!text)return;
+// 새 창 차단에 걸리지 않도록 스크립트로 열지 않고, 적은 내용을 담은 진짜 링크를 누르게 한다.
+function updateLink(){
+  const text=$("text").value.trim();$("warn").textContent="";
+  if(!text){$("send").removeAttribute("href");return}
   const where=`${PAGES.find(p=>p[0]===draft.p)[1]} · ${num(draft.s)} ${SECTIONS[draft.s]}`;
   const body=`${text}\n\n---\n위치: ${where}\n${location.href.split("#")[0]}#${draft.p}\n<!-- review:${JSON.stringify(draft)} -->`;
   const url=`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(`[${where}] ${text.replace(/\s+/g," ").slice(0,40)}`)}&body=${encodeURIComponent(body)}`;
-  const tab=window.open(url,"_blank");
-  if(tab)tab.opener=null;else location.href=url; // 새 창이 막힌 앱에서는 같은 창에서 연다
-  $("text").value="";$("dlg").close();
+  $("send").href=url;
+}
+$("text").oninput=updateLink;
+$("form").onsubmit=e=>e.preventDefault();
+$("send").onclick=e=>{
+  updateLink();
+  if(!$("send").href){e.preventDefault();$("warn").textContent="고쳐야 할 내용을 먼저 적어주세요.";$("text").focus();return}
+  setTimeout(()=>{$("text").value="";$("dlg").close()},500);
 };
 $("cancel").onclick=()=>$("dlg").close();
 $("dlg").onclose=()=>document.querySelectorAll(".pin.new").forEach(n=>n.remove());
 $("reload").onclick=load;
-$("motion").onclick=()=>{moving=!moving;motionText();SECTIONS.forEach((_,s)=>{$("s"+s).querySelector("img").src=src(s)})};
+$("motion").onclick=()=>{moving=!moving;motionText();SECTIONS.forEach((_,s)=>{loadImage($("s"+s).querySelector("img"),s)})};
 addEventListener("hashchange",()=>{show();scrollTo(0,0)});
 addEventListener("focus",()=>{if(loadedAt&&Date.now()-loadedAt>60000)load()});
 motionText();show();load();
