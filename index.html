@@ -20,6 +20,8 @@ nav a[aria-current]{color:#1d1a17;font-weight:700;border-color:#c2541b}
 .sec{margin-bottom:22px}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .top h2{font-size:16px;margin:0}
+.gif{margin-left:8px;padding:2px 8px;border-radius:6px;background:#e4dfd9;font-size:13px}
+.view{gap:12px;margin-bottom:16px}.view p{margin:0;font-size:15px}.view button{flex:none}
 .shot{position:relative;cursor:crosshair}
 .shot img{display:block;width:100%;height:auto;border-radius:6px}
 button{font:inherit;font-size:15px;min-height:40px;padding:6px 14px;border:1px solid #bdb6af;border-radius:8px;background:#fff;color:#1d1a17;cursor:pointer}
@@ -49,6 +51,7 @@ textarea{width:100%;min-height:130px;font:inherit;padding:10px;border:1px solid 
 <div class="wrap">
 <main>
 <div class="help"><strong>댓글 남기는 방법</strong><ol><li>이미지에서 고칠 곳을 클릭합니다.</li><li>의견을 적고 <b>GitHub에서 등록</b>을 누릅니다.</li><li>새로 열린 GitHub 화면에서 초록색 <b>Create</b> 버튼을 누르면 등록됩니다. (GitHub 로그인 필요)</li></ol></div>
+<div class="top view"><p id="viewText"></p><button id="motion" type="button"></button></div>
 <div id="sections"></div>
 </main>
 <aside aria-label="댓글"><div class="top"><h2>댓글</h2><button id="reload">새로고침</button></div><p id="status" role="status"></p><div id="list"></div></aside>
@@ -61,9 +64,11 @@ textarea{width:100%;min-height:130px;font:inherit;padding:10px;border:1px solid 
 <script>
 {
 const REPO="mindlele/dotori-review-def452d5";
-const PAGES=[["integrated","통합"],["hardware","하드웨어"],["firmware","아두이노·ESP32"],["gui","GUI"],["firmware-general","임베디드 펌웨어"],["stm32","STM32"],["esp32","ESP32 IoT"],["firmware-fix","오류 수정"],["drivers","드라이버"]];
+const PAGES=[["integrated","통합"],["hardware","하드웨어"],["firmware","아두이노·ESP32"],["gui","GUI"],["board-review","회로 검토"],["board-test","보드 검사"],["prototype","시제품"],["firmware-general","임베디드 펌웨어"],["stm32","STM32"],["esp32","ESP32 IoT"],["firmware-fix","오류 수정"],["drivers","드라이버"]];
 const SECTIONS=["첫 화면","고객 문제","전문가 소개","제공 서비스","진행 절차","패키지","결과물","준비사항","자주 묻는 질문","상담 유도"];
-const SIZES=[[[1500, 1761], [1500, 1119], [1500, 2070], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2409], [1500, 1158]], [[1500, 1761], [1500, 1119], [1500, 1740], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2409], [1500, 1158]], [[1500, 1761], [1500, 1119], [1500, 1740], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2409], [1500, 1158]], [[1500, 1761], [1500, 1119], [1500, 1740], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2409], [1500, 1158]], [[1500, 1761], [1500, 1119], [1500, 1740], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2229], [1500, 1158]], [[1500, 1761], [1500, 1185], [1500, 1740], [1500, 1830], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2082], [1500, 1158]], [[1500, 1761], [1500, 1296], [1500, 1740], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 1902], [1500, 1158]], [[1500, 1761], [1500, 1119], [1500, 1740], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2229], [1500, 1158]], [[1500, 1761], [1500, 1119], [1500, 1740], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2349], [1500, 1158]]];
+const SIZES=[[[1500, 1971], [1500, 1119], [1500, 2010], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2676], [1500, 1224]], [[1500, 1971], [1500, 1119], [1500, 1740], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2676], [1500, 1224]], [[1500, 1971], [1500, 1119], [1500, 1680], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2676], [1500, 1224]], [[1500, 1971], [1500, 1119], [1500, 1740], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2676], [1500, 1224]], [[1500, 1971], [1500, 1119], [1500, 1740], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2349], [1500, 1224]], [[1500, 1971], [1500, 1119], [1500, 1950], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2349], [1500, 1224]], [[1500, 1971], [1500, 1119], [1500, 1950], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2349], [1500, 1224]], [[1500, 1971], [1500, 1119], [1500, 1680], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2496], [1500, 1224]], [[1500, 1971], [1500, 1185], [1500, 1680], [1500, 1830], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2349], [1500, 1224]], [[1500, 1971], [1500, 1296], [1500, 1680], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2169], [1500, 1224]], [[1500, 1971], [1500, 1119], [1500, 1680], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2496], [1500, 1224]], [[1500, 1971], [1500, 1119], [1500, 1680], [1500, 1764], [1500, 1275], [1500, 1410], [1500, 1065], [1500, 1266], [1500, 2616], [1500, 1224]]];
+const GIFS=[0,1,2,4,9];
+let moving=!matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $=id=>document.getElementById(id);
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
 const num=i=>String(i+1).padStart(2,"0");
@@ -119,15 +124,20 @@ function open(s,x=null,y=null){
   if(x!==null){const pin=el("span",{className:"pin new"});pin.style.left=x+"%";pin.style.top=y+"%";$("s"+s).append(pin)}
   $("dt").textContent=`${PAGES.find(p=>p[0]===page)[1]} · ${SECTIONS[s]}`;$("dlg").showModal();$("text").focus();
 }
+const src=s=>`img/${page}-${num(s)}.${moving&&GIFS.includes(s)?"gif":"png"}`;
+function motionText(){
+  $("motion").textContent=moving?"정지 화면으로 보기":"GIF로 보기";
+  $("viewText").textContent=moving?"GIF 표시가 있는 섹션은 실제 상세페이지처럼 움직입니다.":"모든 섹션을 정지 화면으로 보고 있습니다.";
+}
 function show(){
   const id=location.hash.slice(1);page=PAGES.some(p=>p[0]===id)?id:PAGES[0][0];
   const pi=PAGES.findIndex(p=>p[0]===page);
   $("sections").replaceChildren(...SECTIONS.map((name,s)=>{
     const [w,h]=SIZES[pi][s];
     const add=el("button",{textContent:"댓글 추가"});add.setAttribute("aria-label",name+" 섹션에 댓글 추가");add.onclick=()=>open(s);
-    const shot=el("div",{className:"shot",id:"s"+s},el("img",{src:`img/${page}-${num(s)}.png`,alt:`${PAGES[pi][1]} ${name}`,width:w,height:h,loading:s<2?"eager":"lazy"}));
+    const shot=el("div",{className:"shot",id:"s"+s},el("img",{src:src(s),alt:`${PAGES[pi][1]} ${name}`,width:w,height:h,loading:s<2?"eager":"lazy"}));
     shot.onclick=e=>{const r=shot.getBoundingClientRect();open(s,+((e.clientX-r.left)/r.width*100).toFixed(1),+((e.clientY-r.top)/r.height*100).toFixed(1))};
-    return el("section",{className:"sec"},el("div",{className:"top"},el("h2",{textContent:`${num(s)} ${name}`}),add),shot)}));
+    return el("section",{className:"sec"},el("div",{className:"top"},el("h2",{textContent:`${num(s)} ${name}`},...(GIFS.includes(s)?[el("span",{className:"gif",textContent:"GIF"})]:[])),add),shot)}));
   draw();
 }
 $("form").onsubmit=e=>{
@@ -140,9 +150,10 @@ $("form").onsubmit=e=>{
 $("cancel").onclick=()=>$("dlg").close();
 $("dlg").onclose=()=>document.querySelectorAll(".pin.new").forEach(n=>n.remove());
 $("reload").onclick=load;
+$("motion").onclick=()=>{moving=!moving;motionText();SECTIONS.forEach((_,s)=>{$("s"+s).querySelector("img").src=src(s)})};
 addEventListener("hashchange",()=>{show();scrollTo(0,0)});
 addEventListener("focus",()=>{if(loadedAt&&Date.now()-loadedAt>60000)load()});
-show();load();
+motionText();show();load();
 }
 </script>
 </body>
